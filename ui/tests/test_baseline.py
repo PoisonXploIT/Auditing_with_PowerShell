@@ -8,6 +8,7 @@ import os
 import sys
 import tempfile
 import unittest
+from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -220,7 +221,9 @@ class BaselineTests(unittest.TestCase):
         row = [x for x in db.threat_list() if x["signature"] == sig][0]
         self.assertEqual(row["sla_days"], db.SLA_DAYS["HIGH"])
         self.assertEqual(row["due_at"], "2026-10-31 10:00:00")  # first_seen + 3 dias
-        self.assertFalse(row["overdue"])
+        # La auditoria de ejemplo es del 28/10/2026: el plazo vence segun el dia en que se pruebe.
+        vence = datetime.strptime(row["due_at"], "%Y-%m-%d %H:%M:%S")
+        self.assertEqual(row["overdue"], datetime.now() > vence)
         self.assertIsNotNone(row["days_left"])
 
     def test_overdue_reported_and_cleared_on_triage(self):
